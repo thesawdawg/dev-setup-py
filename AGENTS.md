@@ -62,13 +62,11 @@ When you open or update a PR, say in its body what was **run** and what was **no
 exists but has not had its first real run, or that needs a sudo or Docker the author's machine
 didn't have, is stated as exactly that: not as passing.
 
-## Open PRs (snapshot, 2026-10-13)
+## Open PRs (snapshot, 2026-12-19)
 
-Refresh with the `gh pr list` command above when this looks stale.
-
-| PR | Branch → base | What |
-|---|---|---|
-| [#78](https://github.com/thesawdawg/dev-setup-py/pull/78) | `feat/managed-by` → `master` | Manager notes (uv/nvm, system copies) in `list` and the `install` picker; `managed_by` catalog field |
+No open PRs. #78, #80, #81 and #83 merged into `master`. #79 closed unmerged.
+[Issue #82](https://github.com/thesawdawg/dev-setup-py/issues/82) tracks the weekly install
+canary. On December 15, ansible-vault lacked uv and five Node tools lacked libatomic.so.1.
 
 ### Closed as dropped
 
