@@ -311,3 +311,10 @@ def test_wizard_review_fills_missing_applicable_steps(monkeypatch):
     assert answers["type"] == "apt"
     assert answers["apt_pkgs"] == "ripgrep"
     assert asks == ["type", "type", "apt"]
+
+
+def test_terminal_input_does_not_repaint_over_password_prompt(monkeypatch):
+    monkeypatch.setattr(ui, "_plain", lambda: False)
+    monkeypatch.setattr(ui.console, "status", lambda *a, **kw: pytest.fail("spinner started"))
+    with ui.task_view("Install", force_plain=True), ui.phase("sudo"):
+        assert ui.current_view() is None

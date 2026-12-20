@@ -88,13 +88,35 @@ _run_privileged: contextvars.ContextVar[bool] = contextvars.ContextVar(
     "devstuff_run_privileged", default=False
 )
 
-# Advisory only: the action's best-effort "this will use sudo" guess. It decides
-# whether a managed-command failure gets the DEVSTUFF_TERMINAL_INPUT hint — the
-# coarse _run_privileged flag is true for every installer type and would print
-# it on unrelated failures.
-_action_sudo_hint: contextvars.ContextVar[bool] = contextvars.ContextVar(
-    "devstuff_action_sudo_hint", default=False
+# Only install has a complete retry command here. An update may carry a pin.
+_install_key: contextvars.ContextVar[str | None] = contextvars.ContextVar(
+    "devstuff_install_key", default=None
 )
+
+# Diagnostic only. Never infer success, change the exit code or replay a
+# command based on output (including output from downloaded scripts).
+_SUDO_INPUT_ERROR = re.compile(
+    r"^sudo(?:-rs)?:\s*(?:a password is required|a terminal is required|"
+    r"no tty present|no password was provided|sorry, you must have a tty)",
+    re.IGNORECASE | re.MULTILINE,
+)
+
+
+def _sudo_input_hint() -> str:
+    from dev_setup import runner
+
+    reason = "sudo needs authentication. Managed installers cannot prompt for a password."
+    if runner.is_machine_mode():
+        return f"{reason} Machine mode requires noninteractive sudo access."
+    if os.environ.get("DEVSTUFF_TERMINAL_INPUT") == "1":
+        reason += " Terminal input requires both stdin and stderr attached to a terminal."
+    key = _install_key.get()
+    if key:
+        return (
+            f"{reason} If you trust this installer, retry in a terminal:\n"
+            f"DEVSTUFF_TERMINAL_INPUT=1 devstuff install {shlex.quote(key)}"
+        )
+    return f"{reason} For trusted commands, retry in a terminal with DEVSTUFF_TERMINAL_INPUT=1."
 
 
 def _managed_argv(argv: list[str]) -> list[str]:
@@ -197,18 +219,8 @@ def _run(cmd: list, *, cwd: Path | None = None, timeout: float | None = None) ->
         # may hold a previous command's lines or miss a final no-newline write.
         # When streaming, the output already went by — don't repeat it.
         msg = f"exit code {e.rc}" if stream else e.tail.strip() or f"exit code {e.rc}"
-        sudoish = _action_sudo_hint.get() or os.path.basename(argv[0]) == "sudo"
-        # Terminal passthrough is only a remedy where a terminal exists.
-        tty = False
-        try:
-            tty = sys.stdin.isatty()
-        except (OSError, ValueError):
-            pass
-        if sudoish and not passthrough and tty:
-            msg += (
-                "\nIf your sudo policy requires terminal authentication, rerun "
-                "trusted installers with DEVSTUFF_TERMINAL_INPUT=1."
-            )
+        if not passthrough and _SUDO_INPUT_ERROR.search(e.tail):
+            msg += "\n" + _sudo_input_hint()
         # Keep the type: _run_apt_update tolerates Failed but not TimedOut.
         raise runner.Failed(e.rc, e.tail, message=msg) from e
     if view is not None and buf:
@@ -276,13 +288,13 @@ def _action_privilege(tool: GenericTool, action: str) -> Generator[None, None, N
     )
     tokens = (
         _run_privileged.set(privileged),
-        _action_sudo_hint.set(_may_need_sudo(tool, action)),
+        _install_key.set(tool.key if action == "install" else None),
     )
     try:
         yield
     finally:
         _run_privileged.reset(tokens[0])
-        _action_sudo_hint.reset(tokens[1])
+        _install_key.reset(tokens[1])
 
 
 def _probe(cmd: list, *, log_at: int = verbose.TRACE, **kwargs) -> subprocess.CompletedProcess:
