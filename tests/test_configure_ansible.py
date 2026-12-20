@@ -475,9 +475,12 @@ def test_ansible_reference_config_can_be_generated(tmp_path):
 
 
 @needs_ansible
-def test_real_ansible_rejects_a_retired_section():
-    """The other half of the ssh_connection finding: validate does flag the section,
-    which is why the wizard reports it rather than silently rewriting the file."""
-    config = AnsibleConfig(extra={"ssh_connection": {"pipelining": "True"}})
+def test_real_ansible_rejects_an_unknown_section():
+    """Use an invented section. Core 2.22.1 accepts [ssh_connection] even
+    though its core dump still omits ANSIBLE_PIPELINING for that section."""
+    config = AnsibleConfig(extra={"devstuff_unknown": {"pipelining": "True"}})
     report = validate.verify(config)
-    assert any("accepts the file" in check.name for check in report.failures)
+    assert any(
+        "accepts the file" in check.name and "devstuff_unknown" in check.detail
+        for check in report.failures
+    )

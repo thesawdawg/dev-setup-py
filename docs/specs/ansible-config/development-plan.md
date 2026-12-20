@@ -47,7 +47,10 @@ the binary is absent (NFR-2). 87 tests, 2 skipped:**
   every preset writes appears in `ansible-config dump`**; the reads-back check is proved able
   to *fail* by monkeypatching `pipelining` back into `[ssh_connection]`; every section in
   `SECTIONS` is one this ansible knows; `ansible-config init --disabled` works; and real
-  ansible rejects a retired section.
+  ansible rejects an invented unknown section. On 2026-12-19 the GitHub runner
+  used ansible-core 2.22.1, which accepts `[ssh_connection]` during validation.
+  The separate dump test still checks that this section does not set the core
+  `ANSIBLE_PIPELINING` value, and the wizard flags carried-over sections independently.
 
 **Verified by hand, end to end** (a `pty.fork()`, as for the other wizards):
 
