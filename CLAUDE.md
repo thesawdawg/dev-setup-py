@@ -278,8 +278,9 @@ core implemented; lead integration, real sudo/Docker/systemd VM, transparent-ter
   controlling tty (`/dev/null` alone does not block `/dev/tty`). Devstuff-owned managed sudo commands use `sudo -n`
   on the actual invocation; script bodies are not rewritten. No detached prevalidation or keepalive: `sudo -v`
   doesn't prove that a command is allowed and can reject an actual command permitted by scoped `NOPASSWD` sudoers.
-  Only explicit `DEVSTUFF_TERMINAL_INPUT=1` on a real terminal outside machine mode hands a trusted installer the
-  terminal for real interactive input, without `Live` and with reduced output capture.
+  `devstuff config terminal-input on` opts in per user. An explicit `DEVSTUFF_TERMINAL_INPUT`
+  overrides that setting (only `1` enables input). Passthrough requires real stdin and stderr
+  terminals outside machine mode, disables animation and limits output capture.
 - **Verify explicit `check_cmd` postconditions, not version strings.** A failing or unavailable postcondition is not
   success; this does not change general boolean installed discovery. Docker's CLI + Compose check is not proof
   of daemon health or current-session access. The 180s apt refresh timeout is fatal to the action because the

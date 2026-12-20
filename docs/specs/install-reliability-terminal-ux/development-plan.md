@@ -43,7 +43,7 @@ A ──► B ──► D (generic.py verification wiring) ──► E
       is fatal to the action so it cannot launch another apt transaction (R7).
 - [x] Isolate managed stdin and controlling tty; devstuff-owned sudo uses
       `sudo -n` on the actual command. No detached prevalidation or keepalive.
-      Only explicit `DEVSTUFF_TERMINAL_INPUT=1` on a real terminal outside
+      Only explicit opt-in via the environment or user settings on a real terminal outside
       machine mode permits installer input (R3, D-9).
 - [x] Wire best-effort private action logs, output capture and phase correlation
       (R5). Passthrough has reduced capture.
@@ -203,3 +203,11 @@ the script prompted once, completed and exited 0. The disposable password was
 absent from terminal output and action logs. The first run revealed a phase
 spinner repainting over the prompt. After disabling it for static tasks, the
 repeat run showed no cursor hiding or spinner. Systemd VM testing remains open.
+
+### Persistent terminal input (2026-12-19)
+
+Repeated the password-protected container check with the environment override
+absent. A separate `config terminal-input on` process enabled the prompt for the
+next install. The install succeeded, and a fresh process confirmed the saved
+preference after `config terminal-input off`. Unit tests cover the environment
+override in both directions, invalid settings, redirects and machine mode.

@@ -1,13 +1,15 @@
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 
 import click
 import questionary
+import yaml
 from rich.markup import escape
 
-from dev_setup import configure, registry, ui
+from dev_setup import configure, registry, settings, ui
 
 
 def can_prompt() -> bool:
@@ -24,6 +26,7 @@ def require_prompt(message: str) -> None:
 
 @click.command("configure")
 @click.argument("tool", required=False)
+@click.argument("value", required=False, type=click.Choice(["on", "off"]))
 @click.option(
     "--output",
     type=click.Path(dir_okay=False, path_type=Path),
@@ -34,11 +37,31 @@ def require_prompt(message: str) -> None:
 @click.option("--list", "list_only", is_flag=True, help="List tools that have a configurator.")
 def configure_cmd(
     tool: str | None,
+    value: str | None,
     output: Path | None,
     show_path: bool,
     list_only: bool,
 ) -> None:
-    """Configure an installed tool with a guided wizard."""
+    """Configure a tool or set installer input with 'config terminal-input [on|off]'."""
+    if tool == "terminal-input":
+        if output or list_only or (show_path and value is not None):
+            raise click.UsageError("Use config terminal-input [on|off] or config terminal-input --path.")
+        if show_path:
+            click.echo(settings.SETTINGS_PATH)
+            return
+        try:
+            saved = settings.terminal_input_setting(None if value is None else value == "on")
+        except (OSError, ValueError, yaml.YAMLError) as exc:
+            raise click.ClickException(f"{settings.SETTINGS_PATH}: {exc}") from exc
+        click.echo(f"Terminal input (saved): {'on' if saved else 'off'}")
+        if settings.TERMINAL_ENV in os.environ:
+            state = "on" if settings.terminal_input_requested() else "off"
+            click.echo(f"{settings.TERMINAL_ENV} overrides the saved setting: {state}")
+        if settings.terminal_input_requested():
+            click.echo("Installers can use your terminal. Only run installers you trust.")
+        return
+    if value is not None:
+        raise click.UsageError("Only terminal-input accepts on or off.")
     if list_only:
         _print_list()
         return
@@ -51,7 +74,7 @@ def configure_cmd(
 
     spec = configure.get(tool)
     if spec is None:
-        ui.error(f"No configurator for '{tool}'.")
+        ui.error(f"No configurator for '{escape(tool)}'.")
         _print_list()
         sys.exit(1)
 

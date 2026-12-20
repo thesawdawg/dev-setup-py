@@ -13,8 +13,8 @@ a deliberately backgrounded service — are dropped rather than waited on. Nothi
 is ever inferred from the child's output: the result is the exit code.
 
 Terminal passthrough is the explicit opt-out for trusted scripts that genuinely
-need input: it requires `passthrough=True` *and* `DEVSTUFF_TERMINAL_INPUT=1` in the
-environment *and* real ttys on stdin+stderr *and* not machine mode. The child then
+need input. It requires `passthrough=True`, an explicit user setting or environment
+opt-in, real ttys on stdin+stderr and no machine mode. The child then
 inherits stdin and writes to the terminal's stderr fd directly, in our own session —
 sudo can prompt, keys work — but its output bypasses the pipe, so the action log
 records metadata only and the caller is warned.
@@ -63,7 +63,6 @@ _TAIL_CHARS = 8192
 # Per-run log: 1 MiB of output, 20 files retained.
 _LOG_MAX_BYTES = 1 << 20
 _LOG_KEEP = 20
-_PASSTHROUGH_ENV = "DEVSTUFF_TERMINAL_INPUT"
 
 
 class Failed(RuntimeError):
@@ -325,14 +324,16 @@ def _isatty(file) -> bool:
 
 def passthrough_allowed() -> bool:
     """Whether a terminal-owned child is legal *right now*: the operator opted in
-    with DEVSTUFF_TERMINAL_INPUT=1, stdin+stderr are real ttys, and no machine
+    via settings or the environment, stdin+stderr are real ttys, and no machine
     mode is active. This is the single place that decides — callers that shape
     argv differently for managed vs passthrough children read the same answer."""
+    from dev_setup.settings import terminal_input_requested
+
     return (
-        os.environ.get(_PASSTHROUGH_ENV) == "1"
-        and not is_machine_mode()
+        not is_machine_mode()
         and _isatty(sys.stdin)
         and _isatty(sys.stderr)
+        and terminal_input_requested()
     )
 
 
