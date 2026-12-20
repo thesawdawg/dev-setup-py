@@ -108,7 +108,9 @@ def _sudo_input_hint() -> str:
     reason = "sudo needs authentication. Managed installers cannot prompt for a password."
     if runner.is_machine_mode():
         return f"{reason} Machine mode requires noninteractive sudo access."
-    if os.environ.get("DEVSTUFF_TERMINAL_INPUT") == "1":
+    from dev_setup.settings import terminal_input_requested
+
+    if terminal_input_requested():
         reason += " Terminal input requires both stdin and stderr attached to a terminal."
     key = _install_key.get()
     if key:

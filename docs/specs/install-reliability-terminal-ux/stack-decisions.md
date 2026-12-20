@@ -59,8 +59,10 @@ carry their reasons — they are the part that gets re-litigated later.
   when validation itself fails; using it as a gate can wrongly reject a valid
   run. A successful validation likewise doesn't confer permission or prove
   the isolated child shares the timestamp. Real authentication is possible
-  only through explicit `DEVSTUFF_TERMINAL_INPUT=1` passthrough on a real
-  terminal, outside machine mode and without `Live`.
+  only through explicit passthrough on a real terminal outside machine mode.
+  As of 2026-12-19, the opt-in can be saved per user. An environment override
+  wins so a single run can disable a saved preference. Keep the decision in
+  the runner so scripts and apt share the same terminal checks.
 - **D-10 — Verify only explicit `check_cmd` postconditions.** Declared
   postconditions are bounded and separate from version display. A failure or
   unavailable result does not count as verified. Existing installed discovery

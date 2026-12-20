@@ -253,14 +253,28 @@ trusted installer, from a real terminal:
 DEVSTUFF_TERMINAL_INPUT=1 devstuff install docker
 ```
 
+To save a preference for all installs, updates and removals under your account,
+use these commands.
+
+```bash
+devstuff config terminal-input on   # allow prompts for future runs
+devstuff config terminal-input      # show the saved choice and any override
+devstuff config terminal-input off  # restore the default
+```
+
+Devstuff saves `terminal_input: true` or `false` in `~/.config/devstuff/settings.yaml`.
+This grants terminal access to the entire installer, including custom scripts.
+Only enable it for installers you trust. An explicit `DEVSTUFF_TERMINAL_INPUT`
+takes precedence. Set it to `0` to disable input for one command or `1` to enable
+it. Use `unset DEVSTUFF_TERMINAL_INPUT` to follow the saved setting again.
+
 If sudo reports that a password is required, run the suggested command with both
-stdin and stderr attached to your terminal. The variable enables input for that
-command only. Enter your password at sudo’s prompt. For automation, the account
-needs permission to run the required commands without a prompt.
+stdin and stderr attached to your terminal. Enter your password at sudo’s prompt.
+For automation, the account needs permission to run the required commands without
+a prompt.
 
 With terminal input enabled, the animated view is disabled and the log records
-only execution metadata. Use the opt-in only for a
-command you trust. `--yes`, `-v`, and `DEVSTUFF_PLAIN=1` are not substitutes for it.
+only execution metadata. `--yes`, `-v`, and `DEVSTUFF_PLAIN=1` do not enable input.
 JSON mode cannot enable terminal input.
 
 Managed actions write private, best-effort per-action logs, normally under

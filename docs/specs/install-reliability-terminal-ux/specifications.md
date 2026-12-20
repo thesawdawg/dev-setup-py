@@ -80,6 +80,10 @@ plus the one user report. Where a runtime claim is unconfirmed, the row says so.
   receive a recovery hint even with redirected input or verbose output. Show
   the specific install retry command for trusted tools. Machine mode explains
   the need for noninteractive access. Diagnostics never trigger a retry.
+  `devstuff config terminal-input on|off` persists this choice per user in
+  `~/.config/devstuff/settings.yaml`. Omit the value to inspect it. Missing or
+  invalid settings default to off. An explicit environment value takes
+  precedence and only `1` enables input. Both stdin and stderr must be TTYs.
   Passthrough gives the installer the terminal without Rich `Live`, with
   reduced capture. `--yes`, verbosity and `DEVSTUFF_PLAIN=1` don't opt in.
   Non-interactive/JSON mode never enables installer prompting, even if its

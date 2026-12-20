@@ -27,6 +27,7 @@ def print_help() -> None:
         ("update",  "[package ...] [--version]",              "Update packages (interactive if no args)"),
         ("outdated", "[package ...] [--json]",               "Show which installed packages have updates"),
         ("profile", "<snapshot|diff|apply> [...]",        "Save, compare or apply this machine's tools"),
+        ("config", "terminal-input [on|off]", "Show or change installer terminal access"),
         ("configure", "[tool] [--list] [--path]",             "Set up a tool with a guided wizard"),
         ("add",     "",                                        "Add a custom package (guided wizard)"),
         ("delete",  "<key>",                                  "Remove a custom package from the registry"),
