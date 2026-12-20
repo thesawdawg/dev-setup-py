@@ -127,10 +127,9 @@ Turn a profile into an install plan and run it.
   later decision recorded in the spec's open questions.
 
 **Done when**
-- [ ] `apply` on an empty container (the existing Docker integration harness) reproduces a
-      snapshot taken elsewhere. *Written (`tests/integration/test_profile_apply.py`, `make run-apply-tests`);
-      its `uv` + pinned-`commitizen` half was run against the real installers in an isolated `HOME`, and
-      the `yq` half (a `sudo` install to `/usr/local/bin`) is waiting for its first container run.*
+- [x] On 2026-12-19, the empty-container test installed uv, pinned commitizen
+      and yq, verified a clean diff and found no work on the second apply.
+      All seven checks in `make run-apply-tests` passed.
 - [x] A failing tool does not abort the run; dependents are skipped with a stated reason (unit-tested, and live
       with an impossible pin).
 - [x] Every bundled bundle passes the key-exists test.

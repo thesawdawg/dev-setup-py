@@ -42,13 +42,13 @@ Run on the dev host, 2026-10-13:
   to fail against the old `check_cmd: fzf` (a binary alone returns 0); and the lazygit gate
   tests 1, 4 and 7 were shown to fail against a stubbed-out `_DeltaGate.check`. All restored.
 
+- Delta, ripgrep, ShellCheck and fzf passed the December 15 canary (run
+  49425088856). OpenCode passed locally on December 19 in the CI container
+  with libatomic1 installed. The fzf check covers the binary and bashrc marker.
+
 Not run:
 
-- No real install of the five tools on the dev host (none is installed and the host has no
-  Docker, and no sudo/apt/npm installs were run), so the weekly `test-installs.yml` canary is
-  their first real run. For fzf, that test's `is_installed()` covers the binary and the
-  `~/.bashrc` marker (FR-4d), but not that the key bindings actually load: the CI image's fzf
-  0.44 has no `--bash` and the minimized image likely has no fallback file (D-3).
+- Loading the fzf key bindings in an interactive shell.
 - The interactive lazygit wizard under a pty; the gate was exercised with stubbed prompts.
 
 ## Risks
