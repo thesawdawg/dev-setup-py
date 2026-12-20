@@ -11,6 +11,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     python3-pip \
     curl \
     git \
+    libatomic1 \
     sudo \
     ca-certificates \
     gnupg \
