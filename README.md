@@ -253,8 +253,13 @@ trusted installer, from a real terminal:
 DEVSTUFF_TERMINAL_INPUT=1 devstuff install docker
 ```
 
-This hands the terminal to the installer, without the animated view and with reduced log
-capture: the log is not a transcript of the terminal session. Use the opt-in only for a
+If sudo reports that a password is required, run the suggested command with both
+stdin and stderr attached to your terminal. The variable enables input for that
+command only. Enter your password at sudo’s prompt. For automation, the account
+needs permission to run the required commands without a prompt.
+
+With terminal input enabled, the animated view is disabled and the log records
+only execution metadata. Use the opt-in only for a
 command you trust. `--yes`, `-v`, and `DEVSTUFF_PLAIN=1` are not substitutes for it.
 JSON mode cannot enable terminal input.
 

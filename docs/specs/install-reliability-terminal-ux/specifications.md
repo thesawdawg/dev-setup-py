@@ -75,6 +75,11 @@ plus the one user report. Where a runtime claim is unconfirmed, the row says so.
   a command-scoped `NOPASSWD` rule, and failure can wrongly reject that rule.
   If a trusted installer needs real input or terminal authentication, run
   `DEVSTUFF_TERMINAL_INPUT=1 devstuff install <tool>` from a real terminal.
+  Before confirmation, flag plans that may use sudo when prompts are disabled.
+  On a failed managed command, recognized sudo password or terminal errors
+  receive a recovery hint even with redirected input or verbose output. Show
+  the specific install retry command for trusted tools. Machine mode explains
+  the need for noninteractive access. Diagnostics never trigger a retry.
   Passthrough gives the installer the terminal without Rich `Live`, with
   reduced capture. `--yes`, verbosity and `DEVSTUFF_PLAIN=1` don't opt in.
   Non-interactive/JSON mode never enables installer prompting, even if its

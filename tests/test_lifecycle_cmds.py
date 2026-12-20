@@ -699,3 +699,42 @@ def test_list_tags_tools_as_sudo_or_user(world):
 
     out = flat(result.output)
     assert "apt · sudo" in out and "uvx · user" in out
+
+
+@pytest.mark.parametrize("flags", [[], ["-v"]])
+def test_install_sudo_password_failure_shows_retry_without_tty(world, monkeypatch, tmp_path, flags):
+    from dev_setup import generic, runner
+
+    tool = generic.GenericTool(key="demo", name="Demo", install_type="apt", apt_packages="demo")
+    world(tool)
+    monkeypatch.setattr(tool, "is_installed", lambda: False)
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path))
+    monkeypatch.delenv("DEVSTUFF_TERMINAL_INPUT", raising=False)
+    monkeypatch.setattr(generic, "_apt_refreshed_at", None)
+    calls = []
+
+    def reject(argv, **kwargs):
+        calls.append(argv)
+        assert not kwargs["passthrough"]
+        raise runner.Failed(1, "sudo: a password is required\n")
+
+    monkeypatch.setattr(runner, "run", reject)
+    result = run("install", "--yes", *flags, "demo")
+    assert result.exit_code == 1
+    assert "cannot prompt for a password" in flat(result.output)
+    assert "DEVSTUFF_TERMINAL_INPUT=1 devstuff install demo" in flat(result.output)
+    assert [argv[4] for argv in calls] == ["update", "install"]
+
+
+@pytest.mark.parametrize("keys", [("system",), ("local", "system"), ("local",)])
+def test_install_warns_before_confirmation_only_for_managed_sudo_plans(world, monkeypatch, keys):
+    from dev_setup import runner
+
+    world(Fake("system", install_type="apt"), Fake("local"), answers=[False, False])
+    monkeypatch.setattr(runner, "passthrough_allowed", lambda: False)
+    result = run("install", *keys)
+    assert result.exit_code == 0
+    assert result.output.count("DEVSTUFF_TERMINAL_INPUT=1") == int("system" in keys)
+    monkeypatch.setattr(runner, "passthrough_allowed", lambda: True)
+    assert "DEVSTUFF_TERMINAL_INPUT" not in run("install", *keys).output
+    assert not EVENTS

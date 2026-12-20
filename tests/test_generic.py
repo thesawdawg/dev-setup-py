@@ -569,3 +569,45 @@ def test_forget_probes_resets_apt_freshness(monkeypatch):
     generic.forget_probes()
     generic._run_apt_update()
     assert calls == [(["sudo", "apt-get", "update", "-q"], {"timeout": 180})] * 2
+
+
+def test_nested_sudo_without_tty_and_machine_mode(monkeypatch):
+    from dev_setup import runner
+
+    monkeypatch.setenv("DEVSTUFF_TERMINAL_INPUT", "1")
+    monkeypatch.setattr(runner, "_isatty", lambda file: False)
+    tail = "sudo: a terminal is required to read the password"
+
+    def reject(argv, **kwargs):
+        assert not kwargs["passthrough"]
+        raise runner.Failed(1, tail)
+
+    monkeypatch.setattr(runner, "run", reject)
+    with pytest.raises(runner.Failed, match="stdin and stderr") as exc:
+        generic._run(["bash", "installer.sh"])
+    assert exc.value.tail == tail and exc.value.rc == 1
+    with runner.machine_mode(), pytest.raises(runner.Failed, match="noninteractive sudo") as exc:
+        generic._run(["bash", "installer.sh"])
+    assert "DEVSTUFF_TERMINAL_INPUT" not in str(exc.value)
+
+
+def test_sudo_hint_excludes_package_errors_and_terminal_passthrough(monkeypatch):
+    from dev_setup import runner
+
+    monkeypatch.setattr(runner, "_isatty", lambda file: True)
+    monkeypatch.delenv("DEVSTUFF_TERMINAL_INPUT", raising=False)
+
+    def reject(argv, **kwargs):
+        if kwargs["passthrough"]:
+            assert argv == ["sudo", "apt-get", "update"]
+            raise runner.Failed(1, "sudo: a password is required")
+        raise runner.Failed(100, "E: Package unavailable")
+
+    monkeypatch.setattr(runner, "run", reject)
+    with pytest.raises(runner.Failed) as exc:
+        generic._run(["sudo", "apt-get", "update"])
+    assert "DEVSTUFF_TERMINAL_INPUT" not in str(exc.value)
+    monkeypatch.setenv("DEVSTUFF_TERMINAL_INPUT", "1")
+    with pytest.raises(runner.Failed) as exc:
+        generic._run(["sudo", "apt-get", "update"])
+    assert "DEVSTUFF_TERMINAL_INPUT" not in str(exc.value)

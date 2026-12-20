@@ -7,7 +7,7 @@ import click
 import questionary
 from rich.markup import escape
 
-from dev_setup import generic, managers, registry, ui
+from dev_setup import generic, managers, registry, runner, ui
 from dev_setup.base import Tool
 from dev_setup.commands._plan import plan_for, plan_summary
 from dev_setup.commands.configure_cmd import require_prompt
@@ -153,10 +153,20 @@ def _install_one(
     return "ok", version or "installed"
 
 
+def _explain_sudo(tools: list[Tool]) -> None:
+    if not runner.passthrough_allowed() and any(generic.needs_sudo(t) for t in tools):
+        ui.info(
+            "This install may use sudo. Password prompts are disabled. "
+            "If you need a prompt and trust the installer, rerun in a terminal "
+            "with DEVSTUFF_TERMINAL_INPUT=1."
+        )
+
+
 def _confirm_plan(tool: Tool) -> bool:
     """Single-tool plan preview + confirm. Returns True to proceed."""
     require_prompt("Installation needs confirmation. Use a terminal or add --yes.")
     ui.plan_panel(f"Install {tool.name}", plan_for(tool, "install"))
+    _explain_sudo([tool])
     return ui.confirm(f"Install {tool.name}?", default=True)
 
 
@@ -167,6 +177,7 @@ def _confirm_plans(tools: list[Tool]) -> bool:
     require_prompt("Installation needs confirmation. Use a terminal or add --yes.")
     rows = [(t.key, plan_summary(t, "install")) for t in tools]
     ui.batch_plan_panel(rows, "Install")
+    _explain_sudo(tools)
     return ui.confirm(f"Install {len(tools)} packages?", default=True)
 
 

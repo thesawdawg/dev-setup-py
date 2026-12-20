@@ -193,3 +193,13 @@ Pending: real sudo, Docker, and a systemd VM walkthrough have not been run for
 this round. Actual transparent-terminal QA, the Textual comparison, and the
 hands-on same-task CLI-vs-`devstuff tui` comparison on a real terminal remain
 pending (a PTY smoke of the renderer was run; that is not visual QA).
+
+## Password prompt verification (2026-12-19)
+
+In an Ubuntu 24.04 container with password-protected sudo, a managed apt
+install without a terminal and a script invoking sudo under a PTY both exited
+1 and printed a tool-specific retry command. With `DEVSTUFF_TERMINAL_INPUT=1`
+the script prompted once, completed and exited 0. The disposable password was
+absent from terminal output and action logs. The first run revealed a phase
+spinner repainting over the prompt. After disabling it for static tasks, the
+repeat run showed no cursor hiding or spinner. Systemd VM testing remains open.

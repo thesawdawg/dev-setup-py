@@ -222,7 +222,8 @@ def gutter(renderable: RenderableType, style: str = VIOLET) -> Panel:
 @contextmanager
 def spinner(label: str) -> Generator[None, None, None]:
     text = Text(f"  {label}", style=SECONDARY)
-    if _plain():
+    # A static task can own a real tty during sudo password entry.
+    if _STATIC_VIEW is not None or _plain():
         console.print(text)
         yield
         return
