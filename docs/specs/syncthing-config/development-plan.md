@@ -1,8 +1,8 @@
 # Development Plan: `devstuff configure syncthing`
 
 **Date:** 2026-10-12
-**Status:** Milestones 1–4 complete; first real `devstuff install syncthing` and a live
-wizard run against a real service are still pending (see "What was run and what was not").
+**Status:** Milestones 1–4 complete. Installation passed in CI. Live wizard validation remains open.
+
 
 ---
 
@@ -63,11 +63,11 @@ wizard run against a real service are still pending (see "What was run and what 
 - `syncthing generate`/`serve --help` against the installed v2.1.6 for the real flag
   names.
 
+- The Syncthing installer passed in the December 15 Ubuntu CI container
+  (run 49425088856).
+
 **Not run:**
 
-- `devstuff install syncthing` against a clean machine — the install script follows
-  the `gh` pattern but has not had its first real run; the CI matrix entry will
-  exercise it in a container (where the no-user-session branch is the expected path).
 - The interactive wizard under a real pty against the user's real service — the host
   this was developed on has a live syncthing config that must not be mutated; the
   wizard path was exercised with a fake `Client` and monkeypatched prompts instead.
