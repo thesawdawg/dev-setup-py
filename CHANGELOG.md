@@ -1,3 +1,14 @@
+## v2.29.0 (2026-12-20)
+
+### Features
+
+- **config**: persist per-user installer terminal input preferences
+
+### Bug Fixes
+
+- **install**: explain blocked sudo prompts and keep password entry clear
+- **ci**: install transitive prerequisites and the Node atomic runtime
+
 ## v2.28.0 (2026-11-20)
 
 ### Features
