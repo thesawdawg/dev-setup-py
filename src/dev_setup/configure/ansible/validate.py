@@ -8,7 +8,7 @@ key, an unknown section, and a value of the wrong type. That is better coverage 
 question that actually matters is **"did ansible read what I wrote"**, which is not
 the same thing:
 
-    [ssh_connection]          validate: unknown section
+    [ssh_connection]          validate: version dependent (accepted by 2.22.1)
     pipelining = True         dump --only-changed: nothing at all
 
     [defaults]                validate: fine
