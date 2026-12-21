@@ -62,9 +62,13 @@ When you open or update a PR, say in its body what was **run** and what was **no
 exists but has not had its first real run, or that needs a sudo or Docker the author's machine
 didn't have, is stated as exactly that: not as passing.
 
-## Open PRs (snapshot, 2026-12-20)
+## Open PRs (snapshot, 2026-12-21)
 
-No open PRs. #78, #80, #81, #83 and [#84](https://github.com/thesawdawg/dev-setup-py/pull/84)
+[#86](https://github.com/thesawdawg/dev-setup-py/pull/86) — `feat/core-addons`, the core/add-on
+split (M7): `devstuff features` gates `agent`/`mcp`/`tui`/`skills`/`links` behind flags;
+spec in `docs/specs/addons/`. Awaiting review; unit suite green, P2 deferred.
+
+No other open PRs. #78, #80, #81, #83 and [#84](https://github.com/thesawdawg/dev-setup-py/pull/84)
 merged into `master`. #79 closed unmerged. #84 shipped as [v2.29.0](https://pypi.org/project/devstuff/2.29.0/).
 The deleted `fix/install-feedback` branch ended at `4db9e2a`.
 [#85](https://github.com/thesawdawg/dev-setup-py/pull/85) merged into `master` and is included in v2.30.0.
