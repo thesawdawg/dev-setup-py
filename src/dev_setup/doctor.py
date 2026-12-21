@@ -321,9 +321,25 @@ ALL_CHECKS: list[Callable[[], CheckResult]] = [
 ]
 
 
+# Checks that only make sense while their add-on is enabled (spec FR-6): a
+# disabled add-on's catalog problems must not fail core `doctor`.
+_CHECK_ADDONS: dict[Callable[[], CheckResult], str] = {
+    check_bundled_links_catalog: "links",
+    check_user_links_catalog: "links",
+    check_bundled_agent_catalog: "agent",
+    check_user_agent_catalog: "agent",
+}
+
+
 def run_all_checks() -> list[CheckResult]:
-    """Run every check and return the results in order."""
-    return [check() for check in ALL_CHECKS]
+    """Run every enabled check and return the results in order."""
+    from dev_setup import features  # local: keeps doctor import-light
+
+    return [
+        check()
+        for check in ALL_CHECKS
+        if _CHECK_ADDONS.get(check) is None or features.enabled(_CHECK_ADDONS[check])
+    ]
 
 
 # ─── detection helpers (read-only, used by checks) ───────────────────────────

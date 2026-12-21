@@ -277,7 +277,14 @@ def test_check_old_config_dirs_warns_with_fix(monkeypatch, tmp_path):
 
 def test_run_all_checks_returns_results_for_every_check():
     results = mod.run_all_checks()
-    assert len(results) == len(mod.ALL_CHECKS)
+    from dev_setup import features
+
+    expected = [
+        check for check in mod.ALL_CHECKS
+        if mod._CHECK_ADDONS.get(check) is None
+        or features.enabled(mod._CHECK_ADDONS[check])
+    ]
+    assert len(results) == len(expected)
     # every result has the right fields
     for r in results:
         assert r.name

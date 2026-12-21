@@ -1,9 +1,58 @@
 import click
 
-from dev_setup import __version__, verbose
+from dev_setup import __version__, features, verbose
+
+
+def _disabled_callback(key: str) -> click.Command:
+    """The callback of a disabled add-on's stub: name the command that enables it."""
+
+    def callback(**_: object) -> None:
+        raise click.ClickException(
+            f"The '{key}' add-on is off. Enable it with: devstuff features {key} on"
+        )
+
+    return callback
+
+
+class FeatureGroup(click.Group):
+    """A Click group that gates add-on commands on their feature flag.
+
+    Gating happens at lookup time, not registration time, so toggling a feature
+    takes effect on the next lookup in the same process (and in tests reusing
+    the imported group). A disabled add-on is hidden from --help but stays
+    resolvable, failing with an error that names the enable command
+    (docs/specs/addons/, FR-2/FR-3, D-3).
+    """
+
+    # add-on key -> the command names (aliases included) it owns.
+    addon_names: dict[str, tuple[str, ...]] = {}
+
+    def _disabled_addon(self, name: str) -> str | None:
+        for key, names in self.addon_names.items():
+            if name in names and not features.enabled(key):
+                return key
+        return None
+
+    def list_commands(self, ctx: click.Context) -> list[str]:
+        return [
+            name for name in super().list_commands(ctx)
+            if self._disabled_addon(name) is None
+        ]
+
+    def get_command(self, ctx: click.Context, name: str) -> click.Command | None:
+        key = self._disabled_addon(name)
+        if key is None:
+            return super().get_command(ctx, name)
+        return click.Command(
+            name,
+            hidden=True,
+            short_help=f"add-on (off) — enable with: devstuff features {key} on",
+            callback=_disabled_callback(key),
+        )
 
 
 @click.group(
+    cls=FeatureGroup,
     invoke_without_command=True,
     context_settings={"help_option_names": ["-h", "--help"]},
 )
@@ -29,6 +78,7 @@ def _register_commands() -> None:
     from dev_setup.commands.delete_cmd import delete_cmd
     from dev_setup.commands.docs_cmd import docs_cmd
     from dev_setup.commands.doctor_cmd import doctor_cmd
+    from dev_setup.commands.features_cmd import features_cmd
     from dev_setup.commands.functions_cmd import functions_cmd
     from dev_setup.commands.install_cmd import install_cmd
     from dev_setup.commands.links_cmd import links_cmd
@@ -65,6 +115,17 @@ def _register_commands() -> None:
     cli.add_command(agent_cmd, "agent")
     cli.add_command(mcp_cmd, "mcp")
     cli.add_command(tui_cmd, "tui")
+    cli.add_command(features_cmd, "features")
+
+    # Which registered names each add-on owns, aliases included; FeatureGroup
+    # gates these at lookup time on the saved feature flags.
+    cli.addon_names = {
+        "agent": ("agent",),
+        "mcp": ("mcp",),
+        "tui": ("tui",),
+        "skills": ("skills",),
+        "links": ("links", "link"),
+    }
 
     _add_verbose_option(cli)
 

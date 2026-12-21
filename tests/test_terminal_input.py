@@ -25,7 +25,11 @@ def test_saved_preference_and_terminal_guards(path, monkeypatch):
     assert not path.exists()
     assert not runner.passthrough_allowed()
     assert config("on").exit_code == 0
-    assert yaml.safe_load(path.read_text()) == {"terminal_input": True}
+    # First write migrates the add-on defaults: no file yet => add-ons off.
+    assert yaml.safe_load(path.read_text()) == {
+        "terminal_input": True,
+        "features": {"agent": False, "mcp": False, "tui": False, "skills": False, "links": False},
+    }
     assert runner.passthrough_allowed()
     with runner.machine_mode():
         assert not runner.passthrough_allowed()
@@ -62,7 +66,12 @@ def test_update_preserves_other_preferences_and_rejects_bad_arguments(path):
     path.parent.mkdir()
     path.write_text("other: 12\n")
     assert config("on").exit_code == 0
-    assert yaml.safe_load(path.read_text()) == {"other": 12, "terminal_input": True}
+    # An existing settings file migrates add-ons ON (spec Q-3).
+    assert yaml.safe_load(path.read_text()) == {
+        "other": 12,
+        "terminal_input": True,
+        "features": {"agent": True, "mcp": True, "tui": True, "skills": True, "links": True},
+    }
     assert config("invalid").exit_code == 2
     assert config("off", "--path").exit_code == 2
     assert CliRunner().invoke(cli, ["config", "starship", "on"]).exit_code == 2
