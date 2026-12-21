@@ -62,11 +62,13 @@ When you open or update a PR, say in its body what was **run** and what was **no
 exists but has not had its first real run, or that needs a sudo or Docker the author's machine
 didn't have, is stated as exactly that: not as passing.
 
-## Open PRs (snapshot, 2026-12-19)
+## Open PRs (snapshot, 2026-12-20)
 
 No open PRs. #78, #80, #81, #83 and [#84](https://github.com/thesawdawg/dev-setup-py/pull/84)
 merged into `master`. #79 closed unmerged. #84 shipped as [v2.29.0](https://pypi.org/project/devstuff/2.29.0/).
 The deleted `fix/install-feedback` branch ended at `4db9e2a`.
+[#85](https://github.com/thesawdawg/dev-setup-py/pull/85) merged into `master` and is included in v2.30.0.
+The deleted local `feat/tmux-config` branch ended at `27c8abb`.
 [Issue #82](https://github.com/thesawdawg/dev-setup-py/issues/82) tracks the weekly install
 canary. On December 15, ansible-vault lacked uv and five Node tools lacked libatomic.so.1.
 All six passed together in a local CI container on December 19. GitHub confirmation is pending.
