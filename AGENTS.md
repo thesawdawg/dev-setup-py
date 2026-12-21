@@ -64,7 +64,9 @@ didn't have, is stated as exactly that: not as passing.
 
 ## Open PRs (snapshot, 2026-12-19)
 
-No open PRs. #78, #80, #81 and #83 merged into `master`. #79 closed unmerged.
+No open PRs. #78, #80, #81, #83 and [#84](https://github.com/thesawdawg/dev-setup-py/pull/84)
+merged into `master`. #79 closed unmerged. #84 shipped as [v2.29.0](https://pypi.org/project/devstuff/2.29.0/).
+The deleted `fix/install-feedback` branch ended at `4db9e2a`.
 [Issue #82](https://github.com/thesawdawg/dev-setup-py/issues/82) tracks the weekly install
 canary. On December 15, ansible-vault lacked uv and five Node tools lacked libatomic.so.1.
 All six passed together in a local CI container on December 19. GitHub confirmation is pending.
