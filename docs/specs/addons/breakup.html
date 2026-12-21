@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>devstuff — the breakup</title>
+<style>
+  :root {
+    --bg: #1e1e2e; --surface: #27273a; --surface2: #313244;
+    --text: #cdd6f4; --dim: #7f849c;
+    --core: #a6e3a1; --core-dim: #40704c;
+    --addon: #cba6f7; --addon-dim: #6c5a86;
+    --warn: #f9e2af;
+    --mono: "JetBrains Mono", "Fira Code", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: var(--mono); min-height: 100vh;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 2rem 1rem 4rem;
+  }
+  h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+  h1 .dim { color: var(--dim); font-weight: normal; }
+  .sub { color: var(--dim); font-size: .85rem; margin-bottom: 1.5rem; text-align: center; }
+  .sub b { color: var(--text); }
+
+  .stage { width: min(960px, 96vw); position: relative; }
+
+  .zone {
+    border: 1px dashed var(--surface2); border-radius: 12px;
+    padding: 1rem; margin-bottom: 1rem; position: relative;
+    transition: border-color .5s, background .5s;
+  }
+  .zone-label {
+    position: absolute; top: -0.7em; left: 1rem; background: var(--bg);
+    padding: 0 .5rem; font-size: .75rem; letter-spacing: .08em;
+    color: var(--dim); text-transform: uppercase;
+  }
+  #core-zone.armed { border-color: var(--core-dim); background: rgba(166,227,161,.04); }
+  #core-zone.armed .zone-label { color: var(--core); }
+  #shelf.armed { border-color: var(--addon-dim); background: rgba(203,166,247,.05); }
+  #shelf.armed .zone-label { color: var(--addon); }
+
+  .grid { display: flex; flex-wrap: wrap; gap: .5rem; }
+
+  .tile {
+    background: var(--surface); border: 1px solid var(--surface2);
+    border-radius: 8px; padding: .5rem .7rem; font-size: .85rem;
+    cursor: default; position: relative; user-select: none;
+    transition: transform .7s cubic-bezier(.22,1,.36,1), opacity .7s,
+                border-color .4s, background .4s, box-shadow .4s;
+    will-change: transform;
+  }
+  .tile .loc { color: var(--dim); font-size: .65rem; margin-left: .4rem; }
+  .tile.core { border-color: var(--core-dim); }
+  .tile.addon { border-color: var(--addon-dim); }
+  .tile.flying { z-index: 10; box-shadow: 0 8px 24px rgba(0,0,0,.45); }
+  .tile.addon.off { opacity: .38; }
+  .tile.addon.on { box-shadow: 0 0 0 1px var(--addon), 0 0 14px rgba(203,166,247,.25); }
+
+  .switch {
+    display: inline-block; margin-left: .55rem; width: 26px; height: 14px;
+    border-radius: 8px; background: var(--surface2); position: relative;
+    vertical-align: middle; transition: background .25s; cursor: pointer;
+  }
+  .switch::after {
+    content: ""; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px;
+    border-radius: 50%; background: var(--dim); transition: left .25s, background .25s;
+  }
+  .tile.addon.on .switch { background: var(--addon-dim); }
+  .tile.addon.on .switch::after { left: 14px; background: var(--addon); }
+
+  .controls { display: flex; gap: .6rem; flex-wrap: wrap; margin: 1.2rem 0; justify-content: center; }
+  button {
+    font-family: var(--mono); font-size: .85rem; cursor: pointer;
+    background: var(--surface); color: var(--text);
+    border: 1px solid var(--surface2); border-radius: 8px; padding: .55rem 1rem;
+    transition: border-color .2s, background .2s;
+  }
+  button:hover { border-color: var(--dim); }
+  button.primary { border-color: var(--core-dim); color: var(--core); }
+  button.primary:hover { background: rgba(166,227,161,.08); }
+
+  .help-demo {
+    background: #14141f; border: 1px solid var(--surface2); border-radius: 12px;
+    padding: 1rem 1.2rem; font-size: .8rem; width: 100%;
+  }
+  .help-demo .prompt { color: var(--core); }
+  .help-demo .row { display: flex; gap: .8rem; padding: .12rem 0; }
+  .help-demo .cmd { width: 9ch; color: var(--text); }
+  .help-demo .desc { color: var(--dim); }
+  .help-demo .row.off .cmd { color: var(--addon-dim); }
+  .help-demo .row.off .desc { color: var(--surface2); }
+  .help-demo .row.off .desc em { color: var(--addon-dim); font-style: normal; }
+  .help-demo hr { border: 0; border-top: 1px solid var(--surface2); margin: .6rem 0; }
+  .help-demo .hint { color: var(--addon-dim); font-size: .72rem; margin-top: .5rem; }
+
+  .phases { display: flex; gap: .5rem; flex-wrap: wrap; justify-content: center; margin-top: 1.4rem; }
+  .phase {
+    font-size: .72rem; color: var(--dim); border: 1px solid var(--surface2);
+    border-radius: 999px; padding: .3rem .8rem; cursor: pointer; transition: all .2s;
+  }
+  .phase.active { color: var(--warn); border-color: var(--warn); }
+  .phase-note {
+    text-align: center; color: var(--dim); font-size: .78rem; margin-top: .7rem;
+    min-height: 2.2em; max-width: 60ch;
+  }
+  .stats { display: flex; gap: 1.5rem; justify-content: center; margin-top: 1.6rem; flex-wrap: wrap; }
+  .stat { text-align: center; }
+  .stat .n { font-size: 1.3rem; }
+  .stat .n.core { color: var(--core); } .stat .n.addon { color: var(--addon); }
+  .stat .l { font-size: .68rem; color: var(--dim); text-transform: uppercase; letter-spacing: .06em; }
+  footer { margin-top: 2rem; color: var(--surface2); font-size: .7rem; }
+</style>
+</head>
+<body>
+  <h1>devstuff <span class="dim">— the breakup</span></h1>
+  <p class="sub">
+    34.3k lines, 20 commands. The core stays; five add-ons move to the shelf.<br>
+    <b>docs/specs/addons/</b> · proposed 2026-12-21
+  </p>
+
+  <div class="stage">
+    <div class="zone" id="mono-zone">
+      <span class="zone-label">devstuff — everything, all at once</span>
+      <div class="grid" id="mono"></div>
+    </div>
+
+    <div class="zone" id="core-zone" hidden>
+      <span class="zone-label">core — install · track · configure</span>
+      <div class="grid" id="core"></div>
+    </div>
+
+    <div class="zone" id="shelf" hidden>
+      <span class="zone-label">add-ons — devstuff features &lt;key&gt; on|off</span>
+      <div class="grid" id="shelf-grid"></div>
+    </div>
+
+    <div class="controls">
+      <button class="primary" id="breakup">💔 break up</button>
+      <button id="reunite">↩ reunite</button>
+      <button id="toggle-all">flip all add-ons</button>
+    </div>
+
+    <div class="help-demo" id="help-demo">
+      <div class="prompt">$ devstuff --help</div>
+      <div id="help-rows"></div>
+      <div class="hint" id="help-hint" hidden>…plus 5 off add-ons — run <em>devstuff features</em> to see them</div>
+    </div>
+
+    <div class="phases" id="phases"></div>
+    <div class="phase-note" id="phase-note"></div>
+
+    <div class="stats">
+      <div class="stat"><div class="n" id="stat-loc">34.3k</div><div class="l">total LOC</div></div>
+      <div class="stat"><div class="n core" id="stat-core">15</div><div class="l">core commands</div></div>
+      <div class="stat"><div class="n addon" id="stat-addon">5</div><div class="l">add-ons</div></div>
+      <div class="stat"><div class="n" id="stat-conf">53%</div><div class="l">configure/ share</div></div>
+    </div>
+  </div>
+
+  <footer>flip a switch on the shelf — the help output above is live</footer>
+
+<script>
+const MODULES = [
+  { id:"list",      name:"list",      group:"core",  desc:"list packages",            loc:"" },
+  { id:"install",   name:"install",   group:"core",  desc:"install (picker/wizard)",   loc:"" },
+  { id:"remove",    name:"remove",    group:"core",  desc:"uninstall",                 loc:"" },
+  { id:"update",    name:"update",    group:"core",  desc:"update packages",           loc:"" },
+  { id:"outdated",  name:"outdated",  group:"core",  desc:"installed vs latest",       loc:"" },
+  { id:"doctor",    name:"doctor",    group:"core",  desc:"diagnose & repair",         loc:"" },
+  { id:"profile",   name:"profile",   group:"core",  desc:"snapshot/diff/apply",       loc:"" },
+  { id:"add",       name:"add",       group:"core",  desc:"custom package wizard",     loc:"" },
+  { id:"delete",    name:"delete",    group:"core",  desc:"remove custom package",     loc:"" },
+  { id:"catalog",   name:"catalog",   group:"core",  desc:"YAML catalog I/O",          loc:"" },
+  { id:"docs",      name:"docs",      group:"core",  desc:"open docs in browser",      loc:"" },
+  { id:"configure", name:"configure", group:"core",  desc:"tool wizards (11)",         loc:"18.3k" },
+  { id:"run",       name:"run",       group:"core",  desc:"run a function",            loc:"" },
+  { id:"functions", name:"functions", group:"core",  desc:"manage functions",          loc:"" },
+  { id:"version",   name:"version",   group:"core",  desc:"print version",             loc:"" },
+  { id:"agent",     name:"agent",     group:"addon", desc:"local-model chat assistant", loc:"3.7k" },
+  { id:"mcp",       name:"mcp",       group:"addon", desc:"MCP / OpenAPI server",      loc:"1.5k" },
+  { id:"tui",       name:"tui",       group:"addon", desc:"workspace / chat UI",       loc:"0.9k" },
+  { id:"skills",    name:"skills",    group:"addon", desc:"append GitHub skills",      loc:"" },
+  { id:"links",     name:"links",     group:"addon", desc:"browse tool links",         loc:"" },
+];
+
+const PHASES = [
+  ["P1 — flags", "settings.yaml `features:` + `devstuff features` command. Gated help, named errors on disabled commands. No code moves. --help drops to 15 commands."],
+  ["P2 — structure", "Move add-on modules under dev_setup/addons/ with re-export shims; doctor checks keyed on enabled state. Only if P1 proves the boundary."],
+  ["P3 — plugins", "Entry-point seam so an add-on could live in its own distribution. Need-driven, no timeline."],
+  ["P4 — polish", "README core/add-on split, ROADMAP M7, fresh-install walkthrough."],
+];
+
+const state = { broken: false, on: { agent:false, mcp:false, tui:false, skills:false, links:false }, phase: 0 };
+
+const $ = id => document.getElementById(id);
+const monoEl = $("mono"), coreEl = $("core"), shelfEl = $("shelf-grid");
+
+function makeTile(m) {
+  const t = document.createElement("div");
+  t.className = "tile " + m.group;
+  t.dataset.id = m.id;
+  t.innerHTML = m.name +
+    (m.loc ? `<span class="loc">${m.loc}</span>` : "") +
+    (m.group === "addon" ? `<span class="switch" title="toggle"></span>` : "");
+  if (m.group === "addon") {
+    t.addEventListener("click", () => { state.on[m.id] = !state.on[m.id]; render(); });
+  }
+  return t;
+}
+
+const tiles = {};
+MODULES.forEach(m => { tiles[m.id] = makeTile(m); monoEl.appendChild(tiles[m.id]); });
+
+function breakup() {
+  if (state.broken) return;
+  state.broken = true;
+  $("core-zone").hidden = false; $("shelf").hidden = false;
+  $("core-zone").classList.add("armed"); $("shelf").classList.add("armed");
+  // FLIP everything at once: record rects, move all tiles, animate.
+  const all = MODULES.map(m => tiles[m.id]);
+  const first = new Map(all.map(el => [el, el.getBoundingClientRect()]));
+  all.forEach(el => { el.style.transition = "none"; });
+  MODULES.forEach(m => (m.group === "core" ? coreEl : shelfEl).appendChild(tiles[m.id]));
+  $("mono-zone").hidden = true;
+  all.forEach((el, i) => {
+    const f = first.get(el), l = el.getBoundingClientRect();
+    const dx = f.left - l.left, dy = f.top - l.top;
+    el.style.transform = `translate(${dx}px, ${dy}px)`;
+    el.classList.add("flying");
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      el.style.transition = `transform .7s cubic-bezier(.22,1,.36,1) ${i * 35}ms, opacity .5s`;
+      el.style.transform = "";
+      setTimeout(() => { el.classList.remove("flying"); el.style.transition = ""; }, 800 + i * 35);
+    }));
+  });
+  render();
+}
+
+function reunite() {
+  if (!state.broken) return;
+  state.broken = false;
+  const all = MODULES.map(m => tiles[m.id]);
+  const first = new Map(all.map(el => [el, el.getBoundingClientRect()]));
+  all.forEach(el => { el.style.transition = "none"; });
+  all.forEach(el => monoEl.appendChild(el));
+  $("core-zone").hidden = true; $("shelf").hidden = true;
+  $("core-zone").classList.remove("armed"); $("shelf").classList.remove("armed");
+  $("mono-zone").hidden = false;
+  all.forEach((el, i) => {
+    const f = first.get(el), l = el.getBoundingClientRect();
+    el.style.transform = `translate(${f.left - l.left}px, ${f.top - l.top}px)`;
+    el.classList.add("flying");
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      el.style.transition = `transform .7s cubic-bezier(.22,1,.36,1) ${i * 25}ms`;
+      el.style.transform = "";
+      setTimeout(() => { el.classList.remove("flying"); el.style.transition = ""; }, 800 + i * 25);
+    }));
+  });
+  render();
+}
+
+function render() {
+  MODULES.forEach(m => {
+    const el = tiles[m.id];
+    if (m.group !== "addon") { el.classList.remove("on", "off"); return; }
+    el.classList.toggle("on", state.on[m.id]);
+    el.classList.toggle("off", !state.on[m.id]);
+  });
+  const rows = $("help-rows");
+  rows.innerHTML = "";
+  const coreRows = MODULES.filter(m => m.group === "core");
+  const addonRows = MODULES.filter(m => m.group === "addon");
+  const line = (m, off) => {
+    const d = document.createElement("div");
+    d.className = "row" + (off ? " off" : "");
+    d.innerHTML = `<span class="cmd">${m.name}</span><span class="desc">${
+      off ? `<em>off — devstuff features ${m.id} on</em>` : m.desc}</span>`;
+    rows.appendChild(d);
+  };
+  if (state.broken) {
+    coreRows.forEach(m => line(m, false));
+    rows.appendChild(document.createElement("hr"));
+    addonRows.forEach(m => line(m, !state.on[m.id]));
+    $("help-hint").hidden = addonRows.every(m => state.on[m.id]);
+  } else {
+    MODULES.forEach(m => line(m, false));
+    $("help-hint").hidden = true;
+  }
+  $("stat-core").textContent = state.broken ? coreRows.length : MODULES.length;
+  $("stat-addon").textContent = state.broken ? "5" : "0";
+}
+
+function setPhase(i) {
+  state.phase = i;
+  document.querySelectorAll(".phase").forEach((p, j) => p.classList.toggle("active", j === i));
+  $("phase-note").textContent = PHASES[i][1];
+}
+
+PHASES.forEach(([label], i) => {
+  const p = document.createElement("span");
+  p.className = "phase"; p.textContent = label;
+  p.addEventListener("click", () => setPhase(i));
+  $("phases").appendChild(p);
+});
+
+$("breakup").addEventListener("click", breakup);
+$("reunite").addEventListener("click", reunite);
+$("toggle-all").addEventListener("click", () => {
+  if (!state.broken) breakup();
+  const anyOff = MODULES.some(m => m.group === "addon" && !state.on[m.id]);
+  MODULES.forEach(m => { if (m.group === "addon") state.on[m.id] = anyOff; });
+  render();
+});
+
+render();
+setPhase(0);
+</script>
+</body>
+</html>

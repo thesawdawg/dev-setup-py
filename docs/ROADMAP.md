@@ -5,7 +5,7 @@ gets a `docs/specs/<feature>/` directory (see [`specs/README.md`](specs/README.m
 implementation starts, and that spec — not this file — is where requirements are numbered and
 rejected alternatives are recorded.
 
-Last revised: 2026-10-11.
+Last revised: 2026-12-21.
 
 ## Theme
 
@@ -25,6 +25,7 @@ M5 is independent polish that can be slotted in anywhere.
 | M6 | `devstuff mcp`: MCP (stdio + HTTP) and OpenAPI tool server | Medium | M1; builds `outdated` / `profile_diff` agent tools (overlaps M4) | `mcp/` (built) |
 | — | git / tmux configurator | Medium | — | `git-config/` (unscheduled) |
 | — | `devstuff sandbox <tool>` | Medium | — | `sandbox/` (unscheduled) |
+| M7 | Core/add-on split: `devstuff features` flags gate `agent`/`mcp`/`tui`/`skills`/`links` behind a clean core | Low–medium | — | `addons/` — P1 implemented 2026-12-21 (`feat/core-addons`); P2 deferred |
 
 M1 comes first because it is useful on its own and builds the one thing M2 and M3 both need: a
 trustworthy "what version is installed, and is it behind?" answer. Shipping it alone also tests
