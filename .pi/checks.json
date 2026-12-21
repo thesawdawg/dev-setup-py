@@ -1,0 +1,16 @@
+{
+  "verify": [
+    {
+      "name": "ruff lint",
+      "argv": ["uv", "run", "ruff", "check"],
+      "summary": "All checks passed|Found \\d+ error"
+    },
+    {
+      "name": "unit tests",
+      "argv": ["uv", "run", "pytest", "-q"],
+      "summary": "\\d+ passed|\\d+ failed|error"
+    }
+  ],
+  "timeoutSeconds": 300,
+  "stopGate": true
+}
