@@ -1,3 +1,9 @@
+## v2.30.0 (2026-12-21)
+
+### Features
+
+- **config**: add a tmux theme wizard and preserve picker defaults
+
 ## v2.29.0 (2026-12-20)
 
 ### Features
