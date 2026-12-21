@@ -1,7 +1,7 @@
 from rich.columns import Columns
 from rich.text import Text
 
-from dev_setup import ui
+from dev_setup import features, ui
 from dev_setup.catalog import USER_CATALOG_PATH
 
 _CATEGORY_DESC = {
@@ -14,6 +14,40 @@ _CATEGORY_DESC = {
 }
 
 
+# Core commands, always shown. Add-on rows come from the features registry
+# below, so the help output and `devstuff features` can never disagree.
+_CORE_ROWS = [
+    ("list",    "[--installed] [--available] [category]", "List packages"),
+    ("install", "[package ...]",                          "Install packages (interactive if no args)"),
+    ("remove",  "<package ...>",                          "Uninstall installed packages"),
+    ("update",  "[package ...] [--version]",              "Update packages (interactive if no args)"),
+    ("outdated", "[package ...] [--json]",               "Show which installed packages have updates"),
+    ("profile", "<snapshot|diff|apply> [...]",        "Save, compare or apply this machine's tools"),
+    ("config", "terminal-input [on|off]", "Show or change installer terminal access"),
+    ("configure", "[tool] [--list] [--path]",             "Set up a tool with a guided wizard"),
+    ("add",     "",                                        "Add a custom package (guided wizard)"),
+    ("delete",  "<key>",                                  "Remove a custom package from the registry"),
+    ("doctor",  "[--fix] [--check-only]",                 "Diagnose and repair the installation"),
+    ("catalog", "<path|export|import>",                   "Manage YAML tool catalogs"),
+    ("docs",    "<package>",                              "Open documentation in browser"),
+    ("run",     "<function> [args...]",                   "Run a function/script"),
+    ("functions", "<list|enable|disable|path>",           "Manage functions/scripts"),
+    ("features", "[<key> on|off]",                        "List add-ons, or enable/disable one"),
+    ("version", "",                                        "Show version"),
+]
+
+
+def _addon_row(addon: features.Addon, on: bool) -> tuple[str, str, Text]:
+    """One add-on row: live description when on, a dimmed hint when off."""
+    if on:
+        return (addon.key, "", addon.description)
+    desc = Text.assemble(
+        (addon.description, ""),
+        (f"  (off — devstuff features {addon.key} on)", ui.GRAY),
+    )
+    return (addon.key, "", desc)
+
+
 def print_help() -> None:
     ui.print_banner()
     ui.console.print("[bold]USAGE[/]")
@@ -21,26 +55,9 @@ def print_help() -> None:
 
     ui.console.print("[bold]COMMANDS[/]")
     rows = [
-        ("list",    "[--installed] [--available] [category]", "List packages"),
-        ("install", "[package ...]",                          "Install packages (interactive if no args)"),
-        ("remove",  "<package ...>",                          "Uninstall installed packages"),
-        ("update",  "[package ...] [--version]",              "Update packages (interactive if no args)"),
-        ("outdated", "[package ...] [--json]",               "Show which installed packages have updates"),
-        ("profile", "<snapshot|diff|apply> [...]",        "Save, compare or apply this machine's tools"),
-        ("config", "terminal-input [on|off]", "Show or change installer terminal access"),
-        ("configure", "[tool] [--list] [--path]",             "Set up a tool with a guided wizard"),
-        ("add",     "",                                        "Add a custom package (guided wizard)"),
-        ("delete",  "<key>",                                  "Remove a custom package from the registry"),
-        ("doctor",  "[--fix] [--check-only]",                 "Diagnose and repair the installation"),
-        ("catalog", "<path|export|import>",                   "Manage YAML tool catalogs"),
-        ("docs",    "<package>",                              "Open documentation in browser"),
-        ("run",     "<function> [args...]",                   "Run a function/script"),
-        ("functions", "<list|enable|disable|path>",           "Manage functions/scripts"),
-        ("links",   "[list|search|open|path]",                "Browse, search, and open tool links"),
-        ("skills",  "add",                                    "Append GitHub skills to claude/codex/pi"),
-        ("agent",   "[--setup] [--workspace] [--model]",       "Chat with the devstuff assistant"),
-        ("tui",     "[--chat] [--browse]",                     "Tool workspace, local chat, or browser"),
-        ("version", "",                                        "Show version"),
+        *(_CORE_ROWS[:-1]),  # everything except the version row …
+        *[_addon_row(addon, on) for addon, on in features.statuses()],
+        _CORE_ROWS[-1],      # … then version, last as before.
     ]
     tbl = ui.table(bordered=False, show_header=False)
     tbl.add_column("cmd", style="bold cyan", no_wrap=True)
@@ -78,6 +95,13 @@ def print_help() -> None:
         "devstuff agent --setup",
         'devstuff agent --print "what node tools are available?"',
         "ssh-agent-key ~/.ssh/id_ed25519",
+    ]
+    # Examples naming a disabled add-on's command would be dead ends; drop them.
+    addon_keys = set(features.addon_keys())
+    examples = [
+        ex for ex in examples
+        if not (len(ex.split()) > 1 and ex.split()[1] in addon_keys
+                and not features.enabled(ex.split()[1]))
     ]
     items = [
         Text.assemble(("  $ ", ui.GRAY), (ex, "green")) for ex in examples

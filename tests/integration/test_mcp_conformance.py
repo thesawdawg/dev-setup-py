@@ -39,6 +39,11 @@ LIMIT = 120
 def home(tmp_path):
     h = tmp_path / "home"
     (h / ".config" / "devstuff").mkdir(parents=True)
+    # Subprocesses bypass the in-process conftest fixture, so seed the migrated
+    # settings (add-ons on) under the fake HOME — docs/specs/addons/, Q-3.
+    (h / ".config" / "devstuff" / "settings.yaml").write_text(
+        "features:\n  agent: true\n  mcp: true\n  tui: true\n  skills: true\n  links: true\n"
+    )
     return h
 
 
