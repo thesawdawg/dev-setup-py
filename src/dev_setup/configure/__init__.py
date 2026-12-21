@@ -94,6 +94,12 @@ CONFIGURATORS: dict[str, Configurator] = {
         description="Prompt style, colour palette, and which sections appear",
         module="dev_setup.configure.starship.wizard",
     ),
+    "tmux": Configurator(
+        key="tmux",
+        label="tmux",
+        description="Status-bar palette, pane borders and quality-of-life settings in a generated theme file",
+        module="dev_setup.configure.tmux.wizard",
+    ),
     "syncthing": Configurator(
         key="syncthing",
         label="Syncthing",

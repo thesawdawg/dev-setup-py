@@ -418,7 +418,7 @@ ones tools already have.
 ## Configurators (`configure/`) — tool-specific wizards, deliberately *not* catalog-driven
 
 `src/dev_setup/configure/` holds per-tool setup wizards (`devstuff configure <tool>`), registered
-in a `CONFIGURATORS` dict keyed by catalog tool key. There are ten:
+in a `CONFIGURATORS` dict keyed by catalog tool key. There are eleven:
 `configure/starship/{model,render,preview,fonts,wizard}.py`,
 `configure/commitizen/{model,render,detect,validate,wizard}.py`,
 `configure/precommit/{model,render,detect,validate,wizard}.py` (the package can't be named
@@ -428,9 +428,13 @@ in a `CONFIGURATORS` dict keyed by catalog tool key. There are ten:
 `configure/ansible/{model,render,detect,validate,wizard}.py`,
 `configure/lazygit/{model,render,detect,validate,wizard}.py`,
 `configure/btop/{model,render,detect,validate,capability,wizard}.py`,
-`configure/reptyr/wizard.py` and
+`configure/reptyr/wizard.py`,
 `configure/syncthing/{model,api,detect,wizard}.py` (the only one that configures a *running
-service* through its REST API rather than writing a file — `--output` is refused).
+service* through its REST API rather than writing a file — `--output` is refused) and
+`configure/tmux/{model,detect,render,preview,validate,wizard}.py` (the only one that writes a
+*generated theme file* and keeps a marker'd `source-file` block in the user's own config rather
+than owning the whole file — tmux loads both `~/.tmux.conf` and `$XDG_CONFIG_HOME/tmux/tmux.conf`
+when both exist, home first and XDG last, so the block goes at the end of the XDG file).
 
 **The pattern they all share, and the one thing that matters most when adding another:**
 *measure the tool, don't recall it.* Every configurator's `model.py` was built by interrogating

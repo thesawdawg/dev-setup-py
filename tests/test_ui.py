@@ -318,3 +318,18 @@ def test_terminal_input_does_not_repaint_over_password_prompt(monkeypatch):
     monkeypatch.setattr(ui.console, "status", lambda *a, **kw: pytest.fail("spinner started"))
     with ui.task_view("Install", force_plain=True), ui.phase("sudo"):
         assert ui.current_view() is None
+
+
+def test_select_keeps_choice_default_after_padding(monkeypatch):
+    """Exercise Questionary's real initial cursor selection, including Enter."""
+    from prompt_toolkit.application import create_app_session
+    from prompt_toolkit.input import create_pipe_input
+    from prompt_toolkit.output import DummyOutput
+    from questionary import Choice
+
+    monkeypatch.setattr(ui, "_static_prompt", lambda: False)
+    choices = [Choice("Default", value="default"), Choice("Nord", value="nord")]
+    with create_pipe_input() as keys, create_app_session(input=keys, output=DummyOutput()):
+        keys.send_text("\r")
+        assert ui.select("Palette", choices, default=choices[1]) == "nord"
+    assert choices[1].title == "Nord"

@@ -672,6 +672,7 @@ devstuff configure starship --output /tmp/try.toml   # write elsewhere, leave th
 | `pre-commit` | Which git hooks run, when they run, and what they're allowed to rewrite |
 | `starship` | Prompt style, colour palette, which sections appear, and layout |
 | `syncthing` | Pair this machine with a server device and share one folder, via the local API |
+| `tmux` | Status bar, pane borders, message colours and session settings |
 
 The reptyr wizard verifies the live kernel setting after applying it. Other wizards check
 their result against the real tool before saving. What that check can prove
@@ -686,6 +687,17 @@ varies a lot, and the wizards say so rather than implying more than they know:
 | `lazygit` | wrong types (refuses to start) | **unknown keys and invalid enum values** — both silently ignored |
 | `pre-commit` | the file's shape | **hook ids** — `validate-config` never opens a repository |
 | `syncthing` | malformed IDs and payloads (HTTP 400) | **whether the config actually stored what was sent** — the API returns 200 while dropping a folder's unknown device or coercing an unknown folder type |
+
+#### tmux wizard
+
+Run `devstuff configure tmux` to preview a palette, adjust individual colours and choose
+session settings. When tmux is installed, the wizard checks the theme by loading it into
+a temporary server before saving.
+
+Saving writes `$XDG_CONFIG_HOME/tmux/devstuff-theme.conf` (by default under `~/.config/tmux/`)
+and adds a marked `source-file` block to your tmux config. If both config files exist, the
+wizard updates the XDG file and leaves `~/.tmux.conf` alone. To export just the theme, run
+`devstuff configure tmux --output /tmp/try-tmux.conf`.
 
 #### Commitizen wizard
 

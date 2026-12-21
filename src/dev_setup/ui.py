@@ -400,7 +400,9 @@ def select(
         questionary.select(
             prompt,
             choices=_pad_choices(choices),
-            default=default,
+            # Padding copies Choice objects. Questionary matches the initial
+            # cursor by identity or value, so pass the stable value.
+            default=default.value if isinstance(default, questionary.Choice) else default,
             style=_STYLE,
             pointer=">",
             instruction=_picker_help(searchable=searchable, back=has_back),
