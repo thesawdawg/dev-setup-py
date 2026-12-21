@@ -55,7 +55,8 @@ merge to master; `publish.yml` ships to PyPI. Don't hand-edit the version in `py
 ```
 src/dev_setup/
 ├── __main__.py     # python -m dev_setup entry point
-├── cli.py          # Click group, command registration (see _register_commands)
+├── cli.py          # Click group + FeatureGroup (add-on gating at lookup), command registration
+├── features.py     # Add-on registry (agent/mcp/tui/skills/links); state via settings.features
 ├── base.py         # Tool ABC (is_installed/install/remove), WhichTool, bashrc patch helpers
 ├── catalog.py       # YAML load/validate/merge/import/export — the schema is enforced here
 ├── registry.py      # Loads the effective catalog into a live in-memory Tool registry
@@ -295,6 +296,30 @@ core implemented; lead integration, real sudo/Docker/systemd VM, transparent-ter
 `builtin=True`) or custom (created via the `devstuff add` wizard, `devstuff catalog import`,
 or hand-edited YAML, landing in the user catalog). Both use the identical schema — the only
 difference is which file the key lives in and `category`.
+
+## Core and add-ons (`devstuff features`)
+
+The core is the tool lifecycle; `agent`, `mcp`, `tui`, `skills` and `links` are add-ons gated
+behind `devstuff features <key> on|off` (spec: [`docs/specs/addons/`](docs/specs/addons/),
+incl. rejected alternatives). What matters when working in this repo:
+
+- **Gating happens at lookup, not registration.** `cli.FeatureGroup` overrides
+  `list_commands`/`get_command` and consults `features.enabled()` per lookup, so a toggle
+  takes effect on the next lookup in the same process. A disabled add-on's command is hidden
+  from `--help` but still resolvable, failing with a message naming the enable command.
+  Don't "fix" this by unregistering commands at import time.
+- **Gating hides commands, not modules.** Add-on modules stay importable libraries; enabling
+  `tui` is enough for `tui --chat` to use agent code (spec Q-4).
+- **Settings migration:** an existing `settings.yaml` migrates add-ons ON on first write;
+  a fresh install gets them OFF. `settings.py` owns the schema (`features:` mapping of
+  booleans); `features.py` owns the registry. Don't grow a third source of truth.
+- **Tests:** `tests/conftest.py` has an autouse `migrated_settings` fixture (all add-ons on)
+  because the suite predates the split. Tests for fresh-install or toggle behaviour
+  (`test_features.py`, `test_terminal_input.py`) re-point `settings.SETTINGS_PATH` and win.
+  Subprocess tests (the mcp suite) seed a migrated `settings.yaml` under their fake `HOME`
+  themselves — the in-process fixture doesn't reach a subprocess.
+- **`doctor`** skips add-on catalog checks while their add-on is off (spec FR-6);
+  `doctor._CHECK_ADDONS` is the map.
 
 ## Adding a new built-in tool
 
@@ -950,3 +975,7 @@ Not yet built: an `add` wizard for agent tools, and `catalog import`/`export` fo
   schemas diverge enough (no `requires` inference, a `params` list, no install/remove
   lifecycle) that folding them into the tool catalog would be lossy; some duplication with
   `catalog.py`/`registry.py` is an accepted tradeoff over a forced shared abstraction.
+- **Add-ons are gated by settings flags, not pip extras or plugins.** There are no heavy
+  optional dependencies to gate, so an extra would be cosmetic; a plugin system forks the
+  release story before any add-on needs to leave the repo. See
+  [`docs/specs/addons/stack-decisions.md`](docs/specs/addons/stack-decisions.md) D-1.

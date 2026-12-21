@@ -171,6 +171,37 @@ The bash `./devstuff` script in the repo is a convenience runner for the git-clo
 
 ---
 
+## Core and add-ons
+
+The core is the tool lifecycle: install, remove, update, track, diagnose and configure tools.
+Everything else ships as an **add-on**, off by default on a fresh install, so `devstuff --help`
+stays a short list of what the tool is *for*.
+
+| Add-on | Command | What it is |
+|--------|---------|------------|
+| `agent` | `devstuff agent` | Chat with the devstuff assistant (local model) |
+| `mcp` | `devstuff mcp` | Serve devstuff's tools over MCP (stdio + HTTP) and OpenAPI |
+| `tui` | `devstuff tui` | Tool workspace, local chat, or browser UI |
+| `skills` | `devstuff skills` | Append GitHub skills to claude/codex/pi |
+| `links` | `devstuff links` | Browse, search, and open tool links |
+
+```bash
+devstuff features               # list add-ons and their state
+devstuff features agent on      # enable one
+devstuff features agent off     # disable it
+```
+
+State lives in `~/.config/devstuff/settings.yaml` under `features:` and is human-editable.
+A settings file that predates the feature migrates add-ons **on**, so existing installs
+change nothing; a fresh install gets them **off**. A disabled add-on's command still exists
+but says how to enable it (`The 'agent' add-on is off. Enable it with:
+devstuff features agent on`) instead of vanishing. Gating hides *commands*, not code: enabling
+`tui` is enough for `devstuff tui --chat`, which reaches the agent modules itself.
+
+Design and rejected alternatives: [`docs/specs/addons/`](docs/specs/addons/).
+
+---
+
 ## Verbose output (`-v` / `-vv`)
 
 Every command accepts `-v`, before or after the subcommand. devstuff is a thin layer over other
@@ -1295,9 +1326,30 @@ authenticate via an SSH key file or a GitHub personal access token. If the repo 
 repo is treated as a single skill. Existing skill directories are only overwritten after
 confirmation.
 
+*Add-on: off by default — see [Core and add-ons](#core-and-addons) and `devstuff features`.*
+
+---
+
+### `features`
+
+List the add-ons and their state, or enable/disable one. This is the only command that is
+core-but-about-add-ons; `agent`, `mcp`, `tui`, `skills` and `links` are gated behind it.
+
+```bash
+devstuff features                # table: key, on/off, description
+devstuff features mcp on         # enable
+devstuff features mcp off        # disable
+```
+
+With everything off, `devstuff --help` shows only the core commands, and invoking a disabled
+add-on's command exits with a message naming the enable command. Existing settings files
+migrate add-ons on; fresh installs get them off.
+
 ---
 
 ## MCP server (`devstuff mcp`)
+
+*Add-on: off by default — see [Core and add-ons](#core-and-addons).*
 
 `devstuff mcp` serves devstuff's tools to an MCP client over **stdio**. It is started *by* the client, not by
 hand. Register it with Claude Code:
@@ -1377,6 +1429,8 @@ instead, with the *same* local port (the `Host` header must carry the bound port
 ---
 
 ## Agent
+
+*Add-on: off by default — see [Core and add-ons](#core-and-addons) and `devstuff features agent on`.*
 
 `devstuff agent` opens an interactive session with a model you configure (via
 [Ollama](https://ollama.com)). The default is the **scoped assistant**: it can
