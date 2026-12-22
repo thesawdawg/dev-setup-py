@@ -1,3 +1,9 @@
+## v2.31.0 (2026-12-22)
+
+### Features
+
+- **features**: gate add-on commands behind devstuff features flags
+
 ## v2.30.0 (2026-12-21)
 
 ### Features
